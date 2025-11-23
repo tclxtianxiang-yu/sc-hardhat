@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-9ddfdb8312856cbab15ad9f218a68c3fe9334a0a",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/LuckyMoney.sol": "project/contracts/LuckyMoney.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/LuckyMoney.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.28;\n\ncontract LuckyMoney {\n    // owner of the contract\n    address public owner;\n    // balance of the contract\n    uint256 public balance;\n    // num of LuckyMoney\n    uint256 public num;\n\n\n    // Events\n    event OwnerInitialized(address indexed owner);\n    event LuckyMoneyCreated(uint256 num, uint256 amount);\n    event LuckyMoneyDistributed(address indexed to, uint256 amount);\n    event OwnerReset();\n\n    // initial the contract\n    function initOwner(address _owner) public {\n        require(owner == address(0), \"Already initialized\");\n        owner = _owner;\n        emit OwnerInitialized(_owner);\n    }\n\n    // reset the contract when red packets are exhausted\n    function reset() public {\n        require(num == 0 && balance == 0, \"Not exhausted\");\n        owner = address(0);\n        emit OwnerReset();\n    }\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"Not owner\");\n        _;\n    }\n\n    // create a LuckyMoney\n    // create a LuckyMoney\n    function createLuckyMoney(uint256 _num, uint256 _amount) public payable onlyOwner {\n        require(msg.value == _amount, \"Amount mismatch\");\n        num = _num;\n        balance = _amount;\n        emit LuckyMoneyCreated(_num, _amount);\n    }\n\n    // give out money\n    function giveOutMoney(address _to) public {\n        require(num > 0, \"no LuckyMoney\");\n        if (num == 1) {\n            payable(_to).transfer(balance);\n            emit LuckyMoneyDistributed(_to, balance);\n            balance -= balance;\n        } else if (num > 1) {\n            // random a number of money in accordance with the num of LuckyMoney\n            // Double Average Algorithm: money = random % (balance / num * 2)\n            uint256 avg = balance / num;\n            uint256 max = avg * 2;\n            // ensure max is at least 1 to avoid modulo by zero\n            if (max == 0) max = 1;\n            \n            uint256 random = uint256(keccak256(abi.encodePacked(block.timestamp, block.prevrandao, num, balance)));\n            uint256 money = random % max;\n            \n            // Ensure at least 1 wei is distributed if possible, and money doesn't exceed balance\n            if (money == 0) money = 1;\n            if (money > balance) money = balance; // Should not happen with double average but safety first\n            \n            payable(_to).transfer(money);\n            emit LuckyMoneyDistributed(_to, money);\n            balance -= money;\n        }\n        num--;\n    }\n}"
+      }
+    }
+  }
+}
